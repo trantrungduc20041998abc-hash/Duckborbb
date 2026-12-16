@@ -14,8 +14,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Giai nen ios-keyboard.zip
-        run: unzip -q ios-keyboard.zip -d src
+      - name: Tim va giai nen file zip
+        run: |
+          echo "Cac file trong repo:"
+          ls -la
+          ZIP=$(ls *.zip 2>/dev/null | head -n1 || true)
+          if [ -z "$ZIP" ]; then
+            echo "::error::Khong thay file .zip nao o thu muc goc repo. Hay upload ios-keyboard.zip (Add file > Upload files)."
+            exit 1
+          fi
+          echo "Dung file: $ZIP"
+          unzip -q "$ZIP" -d src
+          SETTINGS=$(find src -name settings.gradle.kts | head -n1)
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::Trong file zip khong co settings.gradle.kts. Co the zip bi sai."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
@@ -27,11 +42,11 @@ jobs:
           gradle-version: 8.7
 
       - name: Build debug APK
-        working-directory: src/ios-keyboard
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon
 
       - name: Doi ten APK
-        run: cp src/ios-keyboard/app/build/outputs/apk/debug/app-debug.apk iOS-Keyboard.apk
+        run: cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" iOS-Keyboard.apk
 
       - uses: actions/upload-artifact@v4
         with:
